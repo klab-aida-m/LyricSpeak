@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LyricSpeak — 会話を、ラップに。</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body>
+<header><a href="/" class="brand">◉ LyricSpeak</a><span id="connection" role="status">ACE Music 接続確認中</span></header>
+<main>
+<div class="intro"><p class="eyebrow">YOUR WORDS. YOUR FLOW.</p><h1>いつもの会話を、<br><em>自分たちのラップに。</em></h1><p>会話を貼り付けて、言葉をビートに乗せよう。</p></div>
+<div class="workspace">
+<section class="panel"><h2><span>01</span> 会話を貼り付ける</h2><label for="conversation">メッセージや会話のテキスト</label><textarea id="conversation" maxlength="8000" placeholder="A：今日も仕事、長かったね。&#10;B：でも帰り道の夕焼けが最高だった。&#10;A：明日は少し早く帰ろう。"></textarea><div class="row"><button id="sample" class="secondary">サンプルを入れる</button><span id="count">0 / 8,000</span></div><button id="draft" class="primary">歌詞の下書きを作る ↗</button><p class="note">「Yo!Yo!」で始まり、会話に合わせた韻を加えます。歌詞は右側で自由に編集できます。</p></section>
+<section class="panel"><h2><span>02</span> フロウを仕上げる</h2><label for="lyrics">ラップの歌詞 · 編集できます</label><textarea id="lyrics" maxlength="12000" placeholder="ここに歌詞の下書きが表示されます。&#10;直接歌詞を入力しても生成できます。"></textarea><div class="settings"><div><label for="style">スタイル</label><select id="style"><option value="auto" data-bpm="">おまかせ</option></select></div><div><label for="bpm">BPM</label><input id="bpm" type="number" min="60" max="200" placeholder="おまかせ"></div><div><label for="duration">長さ</label><select id="duration"><option value="30">30秒</option><option value="60">60秒</option><option value="90">90秒</option><option value="120">120秒</option></select></div><div class="voice-setting"><label for="voice">ボーカル</label><select id="voice"><option value="auto">おまかせ</option><option value="male">男性ボーカル</option><option value="female">女性ボーカル</option><option value="neutral">中性的なボーカル</option></select></div></div><button id="generate" class="primary">♫ ラップ音源を生成する</button><p class="note">初期設定はおまかせ。BPMが空欄なら、選ばれたスタイルに合わせます。</p></section>
+</div>
+<section class="player"><div><p class="eyebrow">YOUR TRACK</p><h2 id="track-title">次の一曲は、この会話から。</h2><p id="selection" class="note" aria-live="polite"></p><p id="status" role="status" aria-live="polite">歌詞を用意して、ラップ音源を生成してください。</p></div><button id="stop" class="secondary" hidden>生成を停止</button><audio id="audio" controls hidden></audio><a id="download" class="download" hidden download="lyricspeak.flac">FLACを保存 ↓</a></section>
+<p id="error" role="alert" hidden></p>
+<footer>Powered by ACE Music v1 Flash · 会話の整形と音楽生成はローカルで処理します。</footer>
+</main></body></html>

@@ -1,0 +1,716 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "LyricSpeak API",
+    "version": "1.0.0",
+    "description": "会話を Yo!Yo! から始まる韻入り歌詞に変換し、ACE Music で音源を非同期生成します。"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8765"
+    }
+  ],
+  "paths": {
+    "/api/lyrics": {
+      "post": {
+        "operationId": "draftLyrics",
+        "summary": "会話から歌詞の下書きを作成",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Conversation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "歌詞",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "lyrics",
+                    "method"
+                  ],
+                  "properties": {
+                    "lyrics": {
+                      "type": "string"
+                    },
+                    "method": {
+                      "const": "template"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/rap": {
+      "post": {
+        "operationId": "createRap",
+        "summary": "会話または歌詞からラップ音源の生成を開始",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RapRequest"
+              },
+              "example": {
+                "conversation": "明日は夢に向かって挑戦しよう。",
+                "style": "auto",
+                "duration": 30,
+                "voice": "auto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "非同期生成の受付完了",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RapAccepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/generate": {
+      "post": {
+        "operationId": "generateFromLyrics",
+        "summary": "既存画面用: 編集済み歌詞から音源生成",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/GenerationSettings"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "lyrics"
+                    ],
+                    "properties": {
+                      "lyrics": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 12000
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ACE Music セッション",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "ACE Music の接続と準備状態",
+        "responses": {
+          "200": {
+            "description": "connected と、接続済みなら info.readiness",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "connected"
+                  ],
+                  "properties": {
+                    "connected": {
+                      "type": "boolean"
+                    },
+                    "info": {
+                      "type": "object"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        }
+      ],
+      "get": {
+        "operationId": "getSession",
+        "summary": "生成状態を確認",
+        "responses": {
+          "200": {
+            "description": "ACE Music セッション",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/sessions/{id}/events": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        }
+      ],
+      "get": {
+        "operationId": "getEvents",
+        "summary": "進捗イベントを最大256件取得",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "最後のイベントの seq を次回の since に指定",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "events",
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "$ref": "#/components/schemas/Status"
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "seq": {
+                            "type": "integer"
+                          },
+                          "event": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/sessions/{id}/flac": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        }
+      ],
+      "get": {
+        "operationId": "downloadFlac",
+        "summary": "完成した音源をダウンロード",
+        "responses": {
+          "200": {
+            "description": "FLAC 音源",
+            "content": {
+              "audio/flac": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/sessions/{id}/stop": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        }
+      ],
+      "post": {
+        "operationId": "stopSession",
+        "summary": "生成の停止を要求",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "要求時点の状態。停止完了は状態確認 API で確認",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/styles": {
+      "get": {
+        "operationId": "listStyles",
+        "summary": "スタイルとおすすめ BPM の一覧",
+        "responses": {
+          "200": {
+            "description": "スタイルカタログ。ACE Music 未接続でも利用可。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "styles",
+                    "bpm_min",
+                    "bpm_max"
+                  ],
+                  "properties": {
+                    "bpm_min": {
+                      "const": 60
+                    },
+                    "bpm_max": {
+                      "const": 200
+                    },
+                    "styles": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "label",
+                          "default_bpm",
+                          "description"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "auto",
+                              "boombap",
+                              "trap",
+                              "lofi",
+                              "party",
+                              "funk",
+                              "jersey",
+                              "drill",
+                              "eurobeat",
+                              "dnb",
+                              "speedrap"
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "default_bpm": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 60,
+                            "maximum": 200,
+                            "description": "auto の場合は null。生成受付時に選ばれたスタイルの BPM を使用。"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "SessionId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        }
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "エラー",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string"
+                },
+                "upstream_status": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Conversation": {
+        "type": "object",
+        "required": [
+          "conversation"
+        ],
+        "properties": {
+          "conversation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          }
+        }
+      },
+      "GenerationSettings": {
+        "type": "object",
+        "properties": {
+          "style": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "boombap",
+              "trap",
+              "lofi",
+              "party",
+              "funk",
+              "jersey",
+              "drill",
+              "eurobeat",
+              "dnb",
+              "speedrap"
+            ],
+            "default": "auto",
+            "description": "auto または省略時は10スタイルからランダムに選択。"
+          },
+          "bpm": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 200,
+            "description": "省略時は選択されたスタイルのおすすめ BPM。auto でも明示指定を優先。"
+          },
+          "duration": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 120,
+            "default": 30
+          },
+          "voice": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "male",
+              "female",
+              "neutral"
+            ],
+            "default": "auto",
+            "description": "ボーカルの声質。おまかせ・男性・女性・中性的。モデルへの指示であり生成結果には幅があります。"
+          }
+        }
+      },
+      "RapRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/GenerationSettings"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "conversation": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 8000
+              },
+              "lyrics": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 12000
+              }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "conversation"
+                ],
+                "not": {
+                  "required": [
+                    "lyrics"
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "lyrics"
+                ],
+                "not": {
+                  "required": [
+                    "conversation"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "Status": {
+        "type": "string",
+        "enum": [
+          "created",
+          "queued",
+          "running",
+          "pausing",
+          "paused",
+          "stopped",
+          "complete",
+          "failed"
+        ]
+      },
+      "Session": {
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "options": {
+            "type": "object"
+          },
+          "song": {
+            "type": "object"
+          },
+          "selected_style": {
+            "type": "string",
+            "enum": [
+              "boombap",
+              "trap",
+              "lofi",
+              "party",
+              "funk",
+              "jersey",
+              "drill",
+              "eurobeat",
+              "dnb",
+              "speedrap"
+            ]
+          },
+          "selected_bpm": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 200
+          }
+        }
+      },
+      "RapAccepted": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "lyrics",
+          "status_url",
+          "events_url",
+          "audio_url",
+          "stop_url",
+          "selected_style",
+          "selected_bpm"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "lyrics": {
+            "type": "string"
+          },
+          "status_url": {
+            "type": "string"
+          },
+          "events_url": {
+            "type": "string"
+          },
+          "audio_url": {
+            "type": "string"
+          },
+          "stop_url": {
+            "type": "string"
+          },
+          "selected_style": {
+            "type": "string",
+            "enum": [
+              "boombap",
+              "trap",
+              "lofi",
+              "party",
+              "funk",
+              "jersey",
+              "drill",
+              "eurobeat",
+              "dnb",
+              "speedrap"
+            ]
+          },
+          "selected_bpm": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 200
+          }
+        }
+      }
+    }
+  }
+}
